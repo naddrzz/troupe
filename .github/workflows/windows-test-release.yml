@@ -1,0 +1,40 @@
+name: Windows test release (antigravity fix)
+
+# Temporary: publish the already-built Windows artifact of run 46210350977
+# as a prerelease on this fork so it downloads without the zip. Not for merge.
+
+on:
+  push:
+    branches: [diag/windows-test-build]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh run download 46210350977 -R "$REPO" -n troupe-windows-antigravity-fix -D art
+
+      - name: Package
+        run: |
+          mkdir dist
+          cp art/*-setup.exe dist/
+          (cd art/portable && zip -9 -r ../../dist/Troupe_antigravity-fix_x64-portable.zip .)
+          ls -la dist
+
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release create test-antigravity-fix -R "$REPO" --target "$SHA" --prerelease --latest=false \
+            --title "Test build: Antigravity Windows startup fix" \
+            --notes "Unsigned Windows test build of branch fix/antigravity-windows-init-timeout (built in run 46210350977). Antigravity gets 120 s to initialize and up to 8 s to exit on its own so it removes its %TEMP%\\_MEI* folder. Not an official release." \
+            dist/*
