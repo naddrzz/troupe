@@ -4,8 +4,6 @@ name: Windows test build (antigravity fix)
 # for a local try-out. Not for merge.
 
 on:
-  push:
-    branches: [diag/windows-test-build]
   workflow_dispatch:
 
 permissions:
