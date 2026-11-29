@@ -4,7 +4,8 @@ name: Windows test build (antigravity fix)
 # for a local try-out. Not for merge.
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [diag/windows-test-build]
 
 permissions:
   contents: read
@@ -60,3 +61,32 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: troupe-windows-antigravity-fix
+          path: art
+
+      - name: Package
+        run: |
+          mkdir dist
+          cp art/*-setup.exe dist/
+          (cd art/portable && zip -9 -r ../../dist/Troupe_antigravity-fix_x64-portable.zip .)
+
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tag="test-antigravity-fix-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" -R "$REPO" --target "$SHA" --prerelease --latest=false \
+            --title "Test build ${GITHUB_RUN_NUMBER}: Antigravity Windows fixes" \
+            --notes "Unsigned Windows test build of fix/antigravity-windows-init-timeout. Antigravity gets 120 s to start and up to 8 s to exit (no _MEI leftovers); the sign-in dialog shows Open/Copy for the Google link; the sign-in step says when Antigravity is starting; plan and usage are read after sign-in. Not an official release." \
+            dist/*
